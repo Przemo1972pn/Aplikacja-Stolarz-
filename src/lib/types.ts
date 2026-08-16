@@ -19,6 +19,8 @@ export interface Part {
   height: number;
   quantity: number;
   edges: number;
+  /** Długość jednej oklejanej krawędzi; domyślnie `width`. */
+  edgeLength?: number;
   material: "board" | "front";
 }
 

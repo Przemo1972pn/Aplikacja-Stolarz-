@@ -10,7 +10,7 @@ export function cabinetParts(cabinet: Cabinet): Part[] {
   const { width, height, depth, shelves, drawers, doors, quantity } = cabinet;
   const innerWidth = width - 2 * T;
   const parts: Part[] = [
-    { name: "Bok", width: depth, height, quantity: 2 * quantity, edges: 1, material: "board" },
+    { name: "Bok", width: depth, height, quantity: 2 * quantity, edges: 1, edgeLength: height, material: "board" },
     { name: "Wieniec dolny", width: innerWidth, height: depth, quantity: quantity, edges: 1, material: "board" },
     { name: "Wieniec górny", width: innerWidth, height: depth, quantity: quantity, edges: 1, material: "board" },
     { name: "Plecy HDF", width: width - BACK_GAP, height: height - BACK_GAP, quantity: quantity, edges: 0, material: "board" },
@@ -74,7 +74,8 @@ export function edgeMeters(parts: Part[]): number {
   let mm = 0;
   for (const part of parts) {
     if (part.edges === 0) continue;
-    const perimeter = part.edges >= 4 ? 2 * (part.width + part.height) : part.edges * part.width;
+    const perimeter =
+      part.edges >= 4 ? 2 * (part.width + part.height) : part.edges * (part.edgeLength ?? part.width);
     mm += perimeter * part.quantity;
   }
   return mm / 1000;

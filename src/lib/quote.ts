@@ -1,35 +1,32 @@
 import { edgeMeters, projectHardware, projectParts, round2 } from "./cabinet";
 import { findBoard } from "./catalog";
 import { optimizeCutting } from "./cutting";
-import { Cabinet, CuttingPlan, Quote, QuoteCostLine, Settings } from "./types";
+import { Cabinet, CuttingPlan, Part, Quote, QuoteCostLine, Settings } from "./types";
 
 export function buildQuote(cabinets: Cabinet[], settings: Settings): Quote {
   const parts = projectParts(cabinets);
   const hardware = projectHardware(cabinets);
   const edges = round2(edgeMeters(parts) * (1 + settings.wastePercent / 100));
 
-  const boardParts = parts.filter((p) => p.material === "board");
-  const frontParts = parts.filter((p) => p.material === "front");
+  const partsByBoard = new Map<string, Part[]>();
+  for (const part of parts) {
+    const boardId = findBoard(part.material === "front" ? settings.frontBoardId : settings.boardId).id;
+    const group = partsByBoard.get(boardId);
+    if (group) {
+      group.push(part);
+    } else {
+      partsByBoard.set(boardId, [part]);
+    }
+  }
 
   const cutting: Record<string, CuttingPlan> = {};
   const costs: QuoteCostLine[] = [];
   let boardsCost = 0;
 
-  for (const [boardId, group] of [
-    [settings.boardId, boardParts],
-    [settings.frontBoardId, frontParts],
-  ] as const) {
-    if (group.length === 0) continue;
+  for (const [boardId, group] of Array.from(partsByBoard.entries())) {
     const board = findBoard(boardId);
     const plan = optimizeCutting(group, board, settings.kerf);
-    const existing = cutting[boardId];
-    cutting[boardId] = existing
-      ? {
-          sheets: [...existing.sheets, ...plan.sheets],
-          unplaced: [...existing.unplaced, ...plan.unplaced],
-          usagePercent: plan.usagePercent,
-        }
-      : plan;
+    cutting[boardId] = plan;
     const cost = plan.sheets.length * board.pricePerSheet;
     boardsCost += cost;
     costs.push({
